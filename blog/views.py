@@ -2,6 +2,7 @@ import os, io, json, hmac, hashlib, logging, time, requests
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from datetime import timedelta
 from django.conf import settings
+from django.utils.text import get_valid_filename
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
