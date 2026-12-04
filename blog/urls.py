@@ -23,6 +23,7 @@ urlpatterns = [
     path("comment/<int:comment_id>/edit/", views.comment_edit, name="comment_edit"),
     path("comment/<int:comment_id>/delete/", views.comment_delete, name="comment_delete"),
     path("images/<int:image_id>/remove/", views.remove_image, name="remove_image"),
+    path("video/remove/", views.remove_video, name="remove_video"),
     path("documents/<int:pk>/remove/", views.remove_document, name="remove_document"),
     path("attachment/<int:attachment_id>/download/", views.download_attachment, name="download_attachment"),
 
@@ -80,5 +81,6 @@ urlpatterns = [
         views.creator_payout_mark_paid,
         name="creator_payout_mark_paid",
     ),
+    
 ]
 

@@ -1,3 +1,4 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -15,7 +16,7 @@
     <link rel="stylesheet" href="{% static 'django_ckeditor_5/dist/styles.css' %}">
     <link rel="stylesheet" href="{% static 'css/comments.css' %}">
 
-    <!-- Prevent theme flash — default light, user choice persists -->
+    <!-- Prevent theme flash -->
     <script>
         (function () {
             try {
@@ -32,7 +33,7 @@
 
     <style>
         /* =====================================================
-           Tokens — light (monochrome, X-style)
+           THEME TOKENS — LIGHT
         ===================================================== */
         :root,
         [data-theme="light"] {
@@ -43,9 +44,9 @@
             --text: #0f1419;
             --muted: #536471;
             --soft: #71767b;
-            --primary: #0f1419;        /* "accent" is just text color */
+            --primary: #0f1419;
             --primary-hover: #000000;
-            --primary-soft: #eff3f4;   /* gray wash for hover fills */
+            --primary-soft: #eff3f4;
             --border: #eff3f4;
             --border-solid: #e1e8ed;
             --hover: #f7f9f9;
@@ -61,7 +62,7 @@
         }
 
         /* =====================================================
-           Tokens — dark (true black)
+           THEME TOKENS — DARK
         ===================================================== */
         [data-theme="dark"] {
             --bg: #000000;
@@ -83,9 +84,13 @@
             --navbar-bg: rgba(0, 0, 0, 0.85);
         }
 
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
-        html { scroll-behavior: smooth; }
+        html {
+            scroll-behavior: smooth;
+        }
 
         body {
             margin: 0;
@@ -98,10 +103,12 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        a { text-decoration: none; }
+        a {
+            text-decoration: none;
+        }
 
         /* =====================================================
-           Shell
+           SITE SHELL
         ===================================================== */
         .site-shell {
             min-height: 100vh;
@@ -110,7 +117,7 @@
         }
 
         /* =====================================================
-           Navbar
+           NAVBAR
         ===================================================== */
         .site-navbar {
             position: sticky;
@@ -215,7 +222,7 @@
         }
 
         /* =====================================================
-           Theme toggle
+           THEME TOGGLE
         ===================================================== */
         .theme-toggle {
             width: 36px;
@@ -243,11 +250,21 @@
             border-color: var(--border-solid);
         }
 
-        .theme-toggle .icon-sun { display: none; }
-        .theme-toggle .icon-moon { display: inline; }
+        .theme-toggle .icon-sun {
+            display: none;
+        }
 
-        [data-theme="dark"] .theme-toggle .icon-sun { display: inline; }
-        [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+        .theme-toggle .icon-moon {
+            display: inline;
+        }
+
+        [data-theme="dark"] .theme-toggle .icon-sun {
+            display: inline;
+        }
+
+        [data-theme="dark"] .theme-toggle .icon-moon {
+            display: none;
+        }
 
         .sidebar-toggle {
             display: none;
@@ -271,7 +288,7 @@
         }
 
         /* =====================================================
-           Layout
+           MAIN LAYOUT
         ===================================================== */
         .layout {
             display: flex;
@@ -282,7 +299,7 @@
         }
 
         /* =====================================================
-           Sidebar — desktop rail, mobile drawer
+           SIDEBAR
         ===================================================== */
         .sidebar {
             position: fixed;
@@ -361,11 +378,17 @@
             color: var(--text);
         }
 
-        /* Primary nav section — visible only in mobile drawer */
-        .sidebar .nav-section { display: none; }
+        /* Navigation section is shown only in mobile drawer */
+        .sidebar .nav-section {
+            display: none;
+        }
 
-        /* Drawer state */
-        html[data-sidebar-open="true"] { overflow: hidden; }
+        /* =====================================================
+           MOBILE DRAWER
+        ===================================================== */
+        html[data-sidebar-open="true"] {
+            overflow: hidden;
+        }
 
         .sidebar-backdrop {
             position: fixed;
@@ -379,7 +402,7 @@
         }
 
         /* =====================================================
-           Main
+           MAIN CONTENT
         ===================================================== */
         main {
             flex: 1;
@@ -394,9 +417,10 @@
         }
 
         /* =====================================================
-           Responsive
+           RESPONSIVE DESIGN
         ===================================================== */
         @media (max-width: 991px) {
+
             .sidebar {
                 top: 0;
                 left: 0;
@@ -433,13 +457,11 @@
                 padding: 14px;
             }
 
-            /* Hide desktop nav — drawer now owns navigation */
             .nav-links,
             .user-box {
                 display: none;
             }
 
-            /* Show primary nav section inside the drawer */
             .sidebar .nav-section {
                 display: block;
             }
@@ -477,59 +499,74 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
+            *,
+            *::before,
+            *::after {
                 transition: none !important;
                 animation: none !important;
             }
         }
     </style>
 </head>
+
 <body>
 
 <div class="site-shell">
 
-    <!-- =========================================================
-         Navbar
-    ========================================================= -->
+    <!-- =====================================================
+         NAVBAR
+    ====================================================== -->
     <header class="site-navbar" id="siteNavbar">
         <div class="nav-inner">
 
             <a href="{% url 'dashboard' %}" class="brand">
-                <span class="brand-badge"><i class="bi bi-mortarboard"></i></span>
+                <span class="brand-badge">
+                    <i class="bi bi-mortarboard"></i>
+                </span>
                 <span>SmartMind</span>
             </a>
 
+            <!-- DESKTOP NAVIGATION -->
             <nav class="nav-links" aria-label="Main navigation">
+
                 {% if user.is_authenticated %}
                     <a href="{% url 'dashboard' %}">Home</a>
                 {% else %}
                     <a href="{% url 'blog:home' %}">Home</a>
                 {% endif %}
+
                 <a href="{% url 'blog:trending' %}">Trending</a>
                 <a href="#">About</a>
                 <a href="{% url 'library:home' %}">Library</a>
 
-        {% if user.is_authenticated %}
+                {% if user.is_authenticated %}
 
-    {% if user.is_superuser or user.role == "superadmin" or user.role == "school_admin" or user.role == "teacher" %}
-        <a href="{% url 'blog:add_post' %}">Post</a>
-    {% endif %}
+                    <!-- Post access -->
+                    {% if user.is_superuser or user.role == "superadmin" or user.role == "school_admin" or user.role == "teacher" %}
+                        <a href="{% url 'blog:add_post' %}">Post</a>
+                    {% endif %}
 
-    {% if user.is_superuser or user.role == "superadmin" or user.role == "school_admin" %}
-        <a href="{% url 'blog:creator_wallet_management' %}">
-            <i class="bi bi-wallet2"></i> Creator Wallet Management
-        </a>
+                    <!-- Personal wallet -->
+                    {% if user.is_superuser or user.role == "superadmin" or user.role == "school_admin" or user.role == "teacher" %}
+                        <a href="{% url 'blog:creator_wallet' %}">
+                            <i class="bi bi-wallet2"></i>
+                            My Wallet
+                        </a>
+                    {% endif %}
 
-    {% elif user.role == "teacher" %}
-        <a href="{% url 'blog:creator_wallet' %}">
-            <i class="bi bi-wallet2"></i> My Wallet
-        </a>
-    {% endif %}
+                    <!-- Creator wallet management -->
+                    {% if user.is_superuser or user.role == "superadmin" or user.role == "school_admin" %}
+                        <a href="{% url 'blog:creator_wallet_management' %}">
+                            <i class="bi bi-wallet2"></i>
+                            Wallet Management
+                        </a>
+                    {% endif %}
 
-{% endif %}
+                {% endif %}
 
             </nav>
 
+            <!-- NAVBAR ACTIONS -->
             <div class="nav-actions">
 
                 <button type="button"
@@ -542,15 +579,26 @@
                 </button>
 
                 <div class="user-box">
+
                     {% if user.is_authenticated %}
+
                         <span>{{ user.username }}</span>
+
                         <form action="{% url 'logout' %}" method="post" class="m-0">
                             {% csrf_token %}
-                            <button type="submit" class="btn-pill">Sign out</button>
+                            <button type="submit" class="btn-pill">
+                                Sign out
+                            </button>
                         </form>
+
                     {% else %}
-                        <a href="{% url 'login' %}" class="btn-pill">Sign in</a>
+
+                        <a href="{% url 'login' %}" class="btn-pill">
+                            Sign in
+                        </a>
+
                     {% endif %}
+
                 </div>
 
                 <button type="button"
@@ -568,121 +616,175 @@
     </header>
 
 
-    <!-- =========================================================
-         Layout
-    ========================================================= -->
+    <!-- =====================================================
+         PAGE LAYOUT
+    ====================================================== -->
     <div class="layout">
 
         <!-- =================================================
-             Sidebar — plain markup, no block.
-             Desktop: persistent rail. Mobile: drawer.
-        ================================================= -->
+             SIDEBAR
+        ================================================== -->
         <aside class="sidebar" id="appSidebar">
 
-            <!-- Primary nav — mobile drawer only -->
+            <!-- MOBILE NAVIGATION -->
             <div class="sidebar-section nav-section">
+
                 <h3>Navigation</h3>
+
                 <div class="sidebar-links">
+
                     {% if user.is_authenticated %}
+
                         <a href="{% url 'dashboard' %}">
-                            <i class="bi bi-house"></i><span>Home</span>
+                            <i class="bi bi-house"></i>
+                            <span>Home</span>
                         </a>
+
                     {% else %}
+
                         <a href="{% url 'blog:home' %}">
-                            <i class="bi bi-house"></i><span>Home</span>
+                            <i class="bi bi-house"></i>
+                            <span>Home</span>
                         </a>
+
                     {% endif %}
+
                     <a href="{% url 'blog:trending' %}">
-                        <i class="bi bi-fire"></i><span>Trending</span>
+                        <i class="bi bi-fire"></i>
+                        <span>Trending</span>
                     </a>
+
                     <a href="#">
-                        <i class="bi bi-info-circle"></i><span>About</span>
-                    </a>
-                    <a href="{% url 'library:home' %}">
-                        <i class="bi bi-journal-text"></i><span>Library</span>
+                        <i class="bi bi-info-circle"></i>
+                        <span>About</span>
                     </a>
 
-                    {% if user.is_authenticated %}
-                        {% if user.is_superuser or user.role == "school_admin" or user.role == "teacher" %}
-                            <a href="{% url 'blog:add_post' %}">
-                                <i class="bi bi-pencil-square"></i><span>Post</span>
-                            </a>
-                        {% endif %}
-                    {% endif %}
-                                                        {% if user.is_authenticated %}
-                        {% if user.is_superuser or user.role == "superadmin" or user.role == "school_admin" %}
-                            <a href="{% url 'blog:creator_wallet_management' %}">
-                                <i class="bi bi-wallet2"></i><span>Creator Wallet Management</span>
-                            </a>
-                        {% elif user.role == "teacher" %}
-                            <a href="{% url 'blog:creator_wallet' %}">
-                                <i class="bi bi-wallet2"></i><span>My Wallet</span>
-                            </a>
-                        {% endif %}
-                    {% endif %}
-                    {% if user.is_authenticated %}
-                        <form action="{% url 'logout' %}" method="post" class="m-0">
-                            {% csrf_token %}
-                            <button type="submit" class="sidebar-link-btn">
-                                <i class="bi bi-box-arrow-right"></i><span>Sign out</span>
-                            </button>
-                        </form>
-                    {% else %}
-                        <a href="{% url 'login' %}">
-                            <i class="bi bi-box-arrow-in-right"></i><span>Sign in</span>
-                        </a>
-                    {% endif %}
-                </div>
-            </div>
-
-            <!-- Categories -->
-            <div class="sidebar-section">
-                <h3>Categories</h3>
-                <div class="sidebar-links">
-                    {% for category in categories %}
-                        <a href="{% url 'blog:category_post' category.slug %}">
-                            <i class="bi bi-folder2"></i>
-                            <span>{{ category.name }}</span>
-                        </a>
-                    {% empty %}
-                        <p class="text-muted mb-0" style="font-size:.85rem;">No categories yet.</p>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <!-- Explore -->
-            <div class="sidebar-section">
-                <h3>Explore</h3>
-                <div class="sidebar-links">
                     <a href="{% url 'library:home' %}">
                         <i class="bi bi-journal-text"></i>
                         <span>Library</span>
                     </a>
+
                     {% if user.is_authenticated %}
-                        <a href="{% url 'dashboard' %}">
-                            <i class="bi bi-speedometer2"></i>
-                            <span>My dashboard</span>
+
+                        <!-- Post access -->
+                        {% if user.is_superuser or user.role == "superadmin" or user.role == "school_admin" or user.role == "teacher" %}
+                            <a href="{% url 'blog:add_post' %}">
+                                <i class="bi bi-pencil-square"></i>
+                                <span>Post</span>
+                            </a>
+                        {% endif %}
+
+                        <!-- Personal wallet -->
+                        {% if user.is_superuser or user.role == "superadmin" or user.role == "school_admin" or user.role == "teacher" %}
+                            <a href="{% url 'blog:creator_wallet' %}">
+                                <i class="bi bi-wallet2"></i>
+                                <span>My Wallet</span>
+                            </a>
+                        {% endif %}
+
+                        <!-- Creator wallet management -->
+                        {% if user.is_superuser or user.role == "superadmin" or user.role == "school_admin" %}
+                            <a href="{% url 'blog:creator_wallet_management' %}">
+                                <i class="bi bi-wallet2"></i>
+                                <span>Wallet Management</span>
+                            </a>
+                        {% endif %}
+
+                        <!-- Sign out -->
+                        <form action="{% url 'logout' %}" method="post" class="m-0">
+                            {% csrf_token %}
+                            <button type="submit" class="sidebar-link-btn">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>Sign out</span>
+                            </button>
+                        </form>
+
+                    {% else %}
+
+                        <a href="{% url 'login' %}">
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            <span>Sign in</span>
                         </a>
+
                     {% endif %}
-                    {% if user.is_authenticated and user.role == "teacher" %}
-    <a href="{% url 'blog:creator_wallet' %}">
-        <i class="bi bi-wallet2"></i>
-        <span>My Wallet</span>
-    </a>
-{% endif %}
+
                 </div>
             </div>
+
+
+            <!-- =================================================
+                 CATEGORIES
+            ================================================== -->
+            <div class="sidebar-section">
+
+                <h3>Categories</h3>
+
+                <div class="sidebar-links">
+
+                    {% for category in categories %}
+
+                        <a href="{% url 'blog:category_post' category.slug %}">
+                            <i class="bi bi-folder2"></i>
+                            <span>{{ category.name }}</span>
+                        </a>
+
+                    {% empty %}
+
+                        <p class="text-muted mb-0" style="font-size:.85rem;">
+                            No categories yet.
+                        </p>
+
+                    {% endfor %}
+
+                </div>
+            </div>
+
+
+            <!-- =================================================
+                 EXPLORE
+            ================================================== -->
+            <div class="sidebar-section">
+
+                <h3>Explore</h3>
+
+                <div class="sidebar-links">
+
+                    <a href="{% url 'library:home' %}">
+                        <i class="bi bi-journal-text"></i>
+                        <span>Library</span>
+                    </a>
+
+                    {% if user.is_authenticated %}
+
+                        <a href="{% url 'dashboard' %}">
+                            <i class="bi bi-speedometer2"></i>
+                            <span>My Dashboard</span>
+                        </a>
+
+                    {% endif %}
+
+                </div>
+            </div>
+
         </aside>
 
-        <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+        <!-- MOBILE SIDEBAR BACKDROP -->
+        <div class="sidebar-backdrop"
+             id="sidebarBackdrop"
+             aria-hidden="true">
+        </div>
+
 
         <!-- =================================================
-             Main content
-        ================================================= -->
+             MAIN CONTENT
+        ================================================== -->
         <main>
+
             <div class="content-wrap">
                 {% block content %}{% endblock %}
             </div>
+
         </main>
 
     </div>
@@ -690,9 +792,10 @@
 </div>
 
 
-<!-- =========================================================
-     Scripts
-========================================================= -->
+<!-- =====================================================
+     JAVASCRIPT
+====================================================== -->
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
 
 <script src="{% static 'django_ckeditor_5/dist/bundle.js' %}"></script>
@@ -700,134 +803,204 @@
 <script src="{% static 'js/comments.js' %}"></script>
 
 {% include "smartmind_ai/chatbot.html" %}
+
 <script src="{% static 'smartmind_ai/chatbot.js' %}"></script>
 
 
-<!-- =========================================================
-     Measure real navbar height → set --navbar-h
-========================================================= -->
+<!-- =====================================================
+     MEASURE NAVBAR HEIGHT
+====================================================== -->
 <script>
 (function () {
+
     var navbar = document.getElementById('siteNavbar');
+
     if (!navbar) return;
 
     function sync() {
+
         var h = navbar.getBoundingClientRect().height;
+
         if (h > 0) {
             document.documentElement.style.setProperty('--navbar-h', h + 'px');
         }
+
     }
 
     sync();
+
     window.addEventListener('resize', sync, { passive: true });
+
     if (window.ResizeObserver) {
         new ResizeObserver(sync).observe(navbar);
     }
+
     window.addEventListener('load', sync);
+
 })();
 </script>
 
 
-<!-- =========================================================
-     Theme toggle
-========================================================= -->
+<!-- =====================================================
+     THEME TOGGLE
+====================================================== -->
 <script>
 (function () {
+
     var root = document.documentElement;
     var STORAGE_KEY = 'smartmind-theme';
     var DEFAULT_THEME = 'light';
 
     function getStored() {
+
         try {
+
             var v = localStorage.getItem(STORAGE_KEY);
+
             return (v === 'dark' || v === 'light') ? v : null;
+
         } catch (e) {
+
             return null;
+
         }
+
     }
 
     function setTheme(theme, persist) {
+
         root.setAttribute('data-theme', theme);
+
         if (persist) {
-            try { localStorage.setItem(STORAGE_KEY, theme); } catch (e) {}
+
+            try {
+                localStorage.setItem(STORAGE_KEY, theme);
+            } catch (e) {}
+
         }
+
     }
 
     function currentTheme() {
+
         return root.getAttribute('data-theme') || DEFAULT_THEME;
+
     }
 
     function initToggle() {
+
         var toggle = document.getElementById('themeToggle');
+
         if (!toggle) return;
+
         toggle.addEventListener('click', function () {
-            setTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+
+            setTheme(
+                currentTheme() === 'dark' ? 'light' : 'dark',
+                true
+            );
+
         });
+
     }
 
     (function ensureTheme() {
+
         var stored = getStored();
         var theme = stored || DEFAULT_THEME;
+
         if (root.getAttribute('data-theme') !== theme) {
             root.setAttribute('data-theme', theme);
         }
+
     })();
 
     if (document.readyState === 'loading') {
+
         document.addEventListener('DOMContentLoaded', initToggle);
+
     } else {
+
         initToggle();
+
     }
+
 })();
 </script>
 
 
-<!-- =========================================================
-     Sidebar drawer (mobile)
-========================================================= -->
+<!-- =====================================================
+     MOBILE SIDEBAR DRAWER
+====================================================== -->
 <script>
 (function () {
+
     var root = document.documentElement;
     var toggle = document.getElementById('sidebarToggle');
     var backdrop = document.getElementById('sidebarBackdrop');
+
     if (!toggle || !backdrop) return;
 
     function isOpen() {
+
         return root.getAttribute('data-sidebar-open') === 'true';
+
     }
 
     function open() {
+
         root.setAttribute('data-sidebar-open', 'true');
         toggle.setAttribute('aria-expanded', 'true');
+
     }
 
     function close() {
+
         root.removeAttribute('data-sidebar-open');
         toggle.setAttribute('aria-expanded', 'false');
+
     }
 
     toggle.addEventListener('click', function () {
+
         isOpen() ? close() : open();
+
     });
 
     backdrop.addEventListener('click', close);
 
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && isOpen()) close();
+
+        if (e.key === 'Escape' && isOpen()) {
+            close();
+        }
+
     });
 
-    /* Close on link tap in the drawer */
+    /* Close drawer when a link is selected */
     document.querySelectorAll('#appSidebar a').forEach(function (a) {
+
         a.addEventListener('click', function () {
-            if (window.matchMedia('(max-width: 991px)').matches) close();
+
+            if (window.matchMedia('(max-width: 991px)').matches) {
+                close();
+            }
+
         });
+
     });
 
-    /* Reset when crossing back to desktop */
+    /* Reset drawer when returning to desktop */
     var mq = window.matchMedia('(min-width: 992px)');
+
     mq.addEventListener('change', function (e) {
-        if (e.matches) close();
+
+        if (e.matches) {
+            close();
+        }
+
     });
+
 })();
 </script>
 

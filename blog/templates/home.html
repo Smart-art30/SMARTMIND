@@ -7,6 +7,12 @@
 <style>
 /* =========================================================
    THEME VARIABLES — LIGHT & DARK
+   Strategy:
+   - :root holds LIGHT defaults (also used when data-theme="light")
+   - @media (prefers-color-scheme: dark) applies DARK when no
+     explicit data-theme attribute is present on <html>/<body>
+   - [data-theme="light"] and [data-theme="dark"] are placed AFTER
+     the media query so a manual choice always wins over the OS.
    ========================================================= */
 :root {
     --bg: #f4f6fb;
@@ -50,21 +56,27 @@
 
     --transition: all .25s cubic-bezier(.4, 0, .2, 1);
     --transition-fast: all .15s cubic-bezier(.4, 0, .2, 1);
+
+    color-scheme: light;
 }
 
-/* ---------- DARK MODE via system preference ---------- */
+/* ---------- DARK MODE via system preference ----------
+   Only applies when the user has NOT chosen a theme manually.
+   (We use :root:not([data-theme]) so an explicit data-theme
+   attribute — light or dark — always wins.) */
 @media (prefers-color-scheme: dark) {
-    :root {
-        --bg: #070b14;
-        --bg-elevated: #0f172a;
-        --surface: #0f172a;
-        --surface-soft: #0a1020;
-        --surface-hover: #131c31;
+    :root:not([data-theme]) {
+        /* X / Twitter "Lights out" inspired palette */
+        --bg: #000000;
+        --bg-elevated: #16181c;
+        --surface: #16181c;
+        --surface-soft: #0a0a0a;
+        --surface-hover: #1c1f23;
 
-        --text-primary: #f1f5f9;
-        --text-secondary: #94a3b8;
-        --text-muted: #64748b;
-        --text-faint: #475569;
+        --text-primary: #e7e9ea;
+        --text-secondary: #8b98a5;
+        --text-muted: #71767b;
+        --text-faint: #536471;
 
         --accent: #818cf8;
         --accent-hover: #a5b4fc;
@@ -73,34 +85,81 @@
         --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
         --accent-glow: rgba(129, 140, 248, .4);
 
+        --success: #10b981;
+        --warning: #f59e0b;
         --danger: #fb7185;
         --danger-soft: rgba(251, 113, 133, .14);
         --danger-border: rgba(251, 113, 133, .3);
 
-        --border: #1e293b;
-        --border-soft: #131c31;
-        --border-strong: #334155;
+        --border: #2f3336;
+        --border-soft: #1f2225;
+        --border-strong: #3f4448;
 
-        --shadow-xs: 0 1px 2px rgba(0, 0, 0, .4);
-        --shadow-sm: 0 2px 8px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .3);
-        --shadow-md: 0 8px 30px rgba(0, 0, 0, .5);
-        --shadow-lg: 0 20px 50px rgba(0, 0, 0, .6);
+        --shadow-xs: 0 1px 2px rgba(0, 0, 0, .6);
+        --shadow-sm: 0 2px 8px rgba(0, 0, 0, .6), 0 4px 16px rgba(0, 0, 0, .4);
+        --shadow-md: 0 8px 30px rgba(0, 0, 0, .7);
+        --shadow-lg: 0 20px 50px rgba(0, 0, 0, .8);
         --shadow-glow: 0 12px 40px rgba(99, 102, 241, .3);
+
+        color-scheme: dark;
     }
 }
 
-/* ---------- DARK MODE via manual toggle ---------- */
-[data-theme="dark"] {
-    --bg: #070b14;
-    --bg-elevated: #0f172a;
-    --surface: #0f172a;
-    --surface-soft: #0a1020;
-    --surface-hover: #131c31;
+/* ---------- MANUAL THEME TOGGLE ----------
+   Placed AFTER the media query on purpose: equal specificity means
+   source order decides, so these always beat the OS preference. */
 
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --text-faint: #475569;
+/* Light override (wins when OS is dark but user picked light) */
+[data-theme="light"] {
+    --bg: #f4f6fb;
+    --bg-elevated: #ffffff;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --surface-hover: #fbfcfe;
+
+    --text-primary: #0b1c33;
+    --text-secondary: #5b6f88;
+    --text-muted: #8899b0;
+    --text-faint: #a8b6c8;
+
+    --accent: #6366f1;
+    --accent-hover: #4f46e5;
+    --accent-soft: #eef2ff;
+    --accent-border: rgba(99, 102, 241, .25);
+    --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+    --accent-glow: rgba(99, 102, 241, .35);
+
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --danger-soft: rgba(239, 68, 68, .1);
+    --danger-border: rgba(239, 68, 68, .25);
+
+    --border: #e2e8f0;
+    --border-soft: #f1f5f9;
+    --border-strong: #cbd5e1;
+
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, .04);
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, .04), 0 4px 16px rgba(15, 23, 42, .03);
+    --shadow-md: 0 8px 30px rgba(15, 23, 42, .08);
+    --shadow-lg: 0 20px 50px rgba(15, 23, 42, .12);
+    --shadow-glow: 0 12px 40px rgba(99, 102, 241, .18);
+
+    color-scheme: light;
+}
+
+/* Dark override */
+[data-theme="dark"] {
+    --bg: #000000;
+    --bg-elevated: #16181c;
+    --surface: #16181c;
+    --surface-soft: #0a0a0a;
+    --surface-hover: #1c1f23;
+
+    --text-primary: #e7e9ea;
+    --text-secondary: #8b98a5;
+    --text-muted: #71767b;
+    --text-faint: #536471;
 
     --accent: #818cf8;
     --accent-hover: #a5b4fc;
@@ -109,19 +168,23 @@
     --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
     --accent-glow: rgba(129, 140, 248, .4);
 
+    --success: #10b981;
+    --warning: #f59e0b;
     --danger: #fb7185;
     --danger-soft: rgba(251, 113, 133, .14);
     --danger-border: rgba(251, 113, 133, .3);
 
-    --border: #1e293b;
-    --border-soft: #131c31;
-    --border-strong: #334155;
+    --border: #2f3336;
+    --border-soft: #1f2225;
+    --border-strong: #3f4448;
 
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, .4);
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .3);
-    --shadow-md: 0 8px 30px rgba(0, 0, 0, .5);
-    --shadow-lg: 0 20px 50px rgba(0, 0, 0, .6);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, .6);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, .6), 0 4px 16px rgba(0, 0, 0, .4);
+    --shadow-md: 0 8px 30px rgba(0, 0, 0, .7);
+    --shadow-lg: 0 20px 50px rgba(0, 0, 0, .8);
     --shadow-glow: 0 12px 40px rgba(99, 102, 241, .3);
+
+    color-scheme: dark;
 }
 
 /* =========================================================
@@ -131,9 +194,17 @@
     box-sizing: border-box;
 }
 
+/* Force the whole viewport to follow the active theme.
+   html+body gives us enough specificity to beat typical base
+   templates, and !important guarantees we win if base.html
+   hardcodes a body background. */
+html,
 body {
-    background: var(--bg);
+    background: var(--bg) !important;
     color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
     transition: background .3s ease, color .3s ease;
 }
 
@@ -1029,7 +1100,6 @@ body {
         font-size: .95rem;
     }
 
-    /* Categories: still 4 per row */
     .category-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 10px;
@@ -1209,9 +1279,7 @@ body {
         line-height: 1.6;
     }
 
-    /* =========================================
-       CATEGORIES: 4 PER ROW ON PHONE
-       ========================================= */
+    /* CATEGORIES: 4 PER ROW ON PHONE */
     .category-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1266,9 +1334,7 @@ body {
         display: none;
     }
 
-    /* =========================================
-       POSTS: 2 PER ROW ON PHONE
-       ========================================= */
+    /* POSTS: 2 PER ROW ON PHONE */
     .posts-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -1473,7 +1539,6 @@ body {
         font-size: .8rem;
     }
 
-    /* Categories: still 4 per row, tighter */
     .category-grid {
         gap: 5px;
     }
