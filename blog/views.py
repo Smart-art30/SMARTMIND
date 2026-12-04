@@ -993,7 +993,6 @@ COMMISSION_RATE_PERCENT = Decimal("30.00")
 PLATFORM_SHARE = Decimal("1.00") - CREATOR_SHARE
 EXPECTED_CURRENCY = "KES"
 
-
 @require_GET
 def paystack_callback(request):
     reference = (request.GET.get("reference") or request.GET.get("trxref") or "").strip()
@@ -1036,7 +1035,7 @@ def paystack_callback(request):
         return redirect(paywall_url)
     try:
         with transaction.atomic():
-            paystack_transaction = PaystackTransaction.objects.select_for_update().select_related("post", "post__author", "user").get(reference=reference)
+            paystack_transaction = PaystackTransaction.objects.select_for_update().select_related("post", "post__author").get(reference=reference)
             if paystack_transaction.status not in ("pending", "success"):
                 logger.warning("Ignoring Paystack transaction %s with status=%s", reference, paystack_transaction.status)
                 return redirect(paywall_url)
@@ -1085,8 +1084,6 @@ def paystack_callback(request):
         return redirect(paywall_url)
     logger.info("Paystack payment verified and reconciled. Reference=%s Post=%s User=%s", reference, paystack_transaction.post_id, paystack_transaction.user_id)
     return redirect(f"{attachments_url}?paid=1")
-
-
 @csrf_exempt
 def mpesa_callback(request):
     if request.method != "POST":
@@ -1149,7 +1146,7 @@ def mpesa_callback(request):
         return HttpResponse(status=200)
     try:
         with transaction.atomic():
-            mpesa_transaction = MpesaTransaction.objects.select_for_update().select_related("post", "post__author", "user").get(checkout_request_id=checkout_id)
+            mpesa_transaction = MpesaTransaction.objects.select_for_update().select_related("post", "post__author").get(checkout_request_id=checkout_id)
             if mpesa_transaction.status not in ("pending", "success"):
                 logger.info("Ignoring M-Pesa transaction %s with status=%s", checkout_id, mpesa_transaction.status)
                 return HttpResponse(status=200)
