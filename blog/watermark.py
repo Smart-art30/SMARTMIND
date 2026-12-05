@@ -1,4 +1,5 @@
 import io
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -25,13 +26,28 @@ COPYRIGHT_OPACITY = 0.75
 COPYRIGHT_BOTTOM_MARGIN = 18
 
 
+def _safe_pdf_text(value):
+    value = str(value or "")
+    value = unicodedata.normalize("NFKD", value)
+    return value.encode("ascii", errors="ignore").decode("ascii").strip()
+
+
 def _prepare_logo(image_path):
     with Image.open(image_path) as original:
         logo = original.convert("RGBA")
+
     transparent = (255, 255, 255, 0)
-    for point in [(0, 0), (logo.width - 1, 0), (0, logo.height - 1), (logo.width - 1, logo.height - 1)]:
+    corner_points = [
+        (0, 0),
+        (logo.width - 1, 0),
+        (0, logo.height - 1),
+        (logo.width - 1, logo.height - 1),
+    ]
+
+    for point in corner_points:
         ImageDraw.floodfill(logo, point, transparent, thresh=BACKGROUND_THRESHOLD)
-    alpha = logo.getchannel("A").point(lambda v: int(v * WATERMARK_OPACITY))
+
+    alpha = logo.getchannel("A").point(lambda value: int(value * WATERMARK_OPACITY))
     logo.putalpha(alpha)
     return logo
 
@@ -41,24 +57,37 @@ def _make_watermark_page(width, height, logo, username=None):
     c = canvas.Canvas(packet, pagesize=(width, height), pageCompression=1)
 
     logo_size = min(width, height) * WATERMARK_SIZE_RATIO
-    ow, oh = logo.size
-    ar = ow / oh
-    if ar >= 1:
-        dw, dh = logo_size, logo_size / ar
+    original_width, original_height = logo.size
+    aspect_ratio = original_width / original_height
+
+    if aspect_ratio >= 1:
+        display_width = logo_size
+        display_height = logo_size / aspect_ratio
     else:
-        dw, dh = logo_size * ar, logo_size
+        display_height = logo_size
+        display_width = logo_size * aspect_ratio
+
+    x = (width - display_width) / 2
+    y = (height - display_height) / 2
+
     c.saveState()
-    c.drawImage(ImageReader(logo), (width - dw) / 2, (height - dh) / 2, width=dw, height=dh,
-                mask="auto", preserveAspectRatio=True)
+    c.drawImage(
+        ImageReader(logo), x, y,
+        width=display_width, height=display_height,
+        mask="auto", preserveAspectRatio=True,
+    )
     c.restoreState()
 
     if username:
-        label = f"SmartMind | Congratulations | {username}"
+        safe_username = _safe_pdf_text(username) or "Champion"
+        label = f"SmartMind | Congratulations | {safe_username}"
         fs = USER_WATERMARK_FONT_SIZE
-        avail = width - 2 * USER_WATERMARK_SIDE_MARGIN
-        tw = c.stringWidth(label, USER_WATERMARK_FONT, fs)
-        if tw > avail:
-            fs = max(7, fs * avail / tw)
+        available_width = width - (2 * USER_WATERMARK_SIDE_MARGIN)
+        text_width = c.stringWidth(label, USER_WATERMARK_FONT, fs)
+
+        if text_width > available_width:
+            fs = max(7, fs * available_width / text_width)
+
         c.saveState()
         c.setFont(USER_WATERMARK_FONT, fs)
         c.setFillColor(Color(0.08, 0.08, 0.08, alpha=USER_WATERMARK_OPACITY))
@@ -66,9 +95,20 @@ def _make_watermark_page(width, height, logo, username=None):
         c.restoreState()
 
     now = datetime.now()
-    copyright_label = f"© {now.year} SmartMind. All rights reserved. 0720 593 081 | {now:%Y-%m-%d}."
+    copyright_label = (
+        f"(c) {now.year} SmartMind. All rights reserved. "
+        f"0720 593 081 | {now:%Y-%m-%d}."
+    )
+    copyright_label = _safe_pdf_text(copyright_label)
+    footer_font_size = COPYRIGHT_FONT_SIZE
+    footer_width = c.stringWidth(copyright_label, COPYRIGHT_FONT, footer_font_size)
+    footer_available_width = width - 40
+
+    if footer_width > footer_available_width:
+        footer_font_size = max(6, footer_font_size * footer_available_width / footer_width)
+
     c.saveState()
-    c.setFont(COPYRIGHT_FONT, COPYRIGHT_FONT_SIZE)
+    c.setFont(COPYRIGHT_FONT, footer_font_size)
     c.setFillColor(Color(0.20, 0.20, 0.20, alpha=COPYRIGHT_OPACITY))
     c.drawCentredString(width / 2, COPYRIGHT_BOTTOM_MARGIN, copyright_label)
     c.restoreState()
@@ -89,13 +129,20 @@ def watermark_pdf(source, image_path=None, username=None):
     if not image_path.exists():
         raise FileNotFoundError(f"SmartMind watermark image not found: {image_path}")
 
-    reader = PdfReader(io.BytesIO(source)) if isinstance(source, (bytes, bytearray)) else PdfReader(source)
+    if isinstance(source, (bytes, bytearray)):
+        reader = PdfReader(io.BytesIO(source))
+    else:
+        reader = PdfReader(source)
+
     writer = PdfWriter()
     logo = _prepare_logo(image_path)
+    safe_username = _safe_pdf_text(username) if username else None
 
     for page in reader.pages:
-        w, h = float(page.mediabox.width), float(page.mediabox.height)
-        page.merge_page(_make_watermark_page(w, h, logo, username=username))
+        width = float(page.mediabox.width)
+        height = float(page.mediabox.height)
+        watermark_page = _make_watermark_page(width, height, logo, username=safe_username)
+        page.merge_page(watermark_page)
         writer.add_page(page)
 
     output = io.BytesIO()
