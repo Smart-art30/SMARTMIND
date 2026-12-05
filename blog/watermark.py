@@ -1,14 +1,19 @@
 
 import io
+import tempfile
 import unicodedata
+
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 from django.conf import settings
+
 from reportlab.pdfgen import canvas
 from reportlab.lib.utils import ImageReader
 from reportlab.lib.colors import Color
+
 from pypdf import PdfReader, PdfWriter
 
 
@@ -43,6 +48,15 @@ COPYRIGHT_BOTTOM_MARGIN = 18
 
 
 # =====================================================
+# OUTPUT SETTINGS
+# =====================================================
+
+# Keep smaller PDFs in memory.
+# Larger PDFs automatically spill to temporary disk storage.
+PDF_MEMORY_LIMIT = 8 * 1024 * 1024
+
+
+# =====================================================
 # SAFE PDF TEXT
 # =====================================================
 
@@ -60,7 +74,7 @@ def _safe_pdf_text(value):
 
 
 # =====================================================
-# PREPARE LOGO ONCE
+# PREPARE LOGO
 # =====================================================
 
 def _prepare_logo(image_path):
@@ -96,11 +110,41 @@ def _prepare_logo(image_path):
 
 
 # =====================================================
-# CREATE ONE WATERMARK OVERLAY
+# CACHE PROCESSED LOGO
 # =====================================================
 
-def _make_watermark_page(width, height, logo_reader, logo_size,
-                         username=None):
+@lru_cache(maxsize=4)
+def _get_cached_logo_reader(image_path, modified_time, file_size):
+
+    logo = _prepare_logo(image_path)
+
+    return ImageReader(logo)
+
+
+def _get_logo_reader(image_path):
+
+    image_path = Path(image_path)
+
+    stat = image_path.stat()
+
+    return _get_cached_logo_reader(
+        str(image_path),
+        stat.st_mtime_ns,
+        stat.st_size
+    )
+
+
+# =====================================================
+# CREATE WATERMARK OVERLAY
+# =====================================================
+
+def _make_watermark_page(
+    width,
+    height,
+    logo_reader,
+    logo_size,
+    username=None
+):
 
     packet = io.BytesIO()
 
@@ -119,9 +163,12 @@ def _make_watermark_page(width, height, logo_reader, logo_size,
     aspect_ratio = original_width / original_height
 
     if aspect_ratio >= 1:
+
         display_width = logo_size
         display_height = logo_size / aspect_ratio
+
     else:
+
         display_height = logo_size
         display_width = logo_size * aspect_ratio
 
@@ -139,7 +186,7 @@ def _make_watermark_page(width, height, logo_reader, logo_size,
     )
 
     # -------------------------------------------------
-    # 2. HORIZONTAL USERNAME WATERMARK
+    # 2. USERNAME WATERMARK
     # -------------------------------------------------
 
     if username:
@@ -160,7 +207,7 @@ def _make_watermark_page(width, height, logo_reader, logo_size,
             font_size
         )
 
-        if text_width > available_width:
+        if text_width > available_width and available_width > 0:
 
             font_size = max(
                 7,
@@ -212,7 +259,7 @@ def _make_watermark_page(width, height, logo_reader, logo_size,
 
     available_footer_width = width - 40
 
-    if footer_width > available_footer_width:
+    if footer_width > available_footer_width and available_footer_width > 0:
 
         footer_size = max(
             6,
@@ -247,8 +294,7 @@ def _make_watermark_page(width, height, logo_reader, logo_size,
 
     packet.seek(0)
 
-    # Keep the stream and reader alive while the overlay is reused.
-    overlay_reader = PdfReader(packet)
+    overlay_reader = PdfReader(packet, strict=False)
 
     return packet, overlay_reader, overlay_reader.pages[0]
 
@@ -273,35 +319,57 @@ def watermark_pdf(source, image_path=None, username=None):
         image_path = Path(image_path)
 
         if not image_path.is_absolute():
-            image_path = Path(settings.BASE_DIR) / image_path
 
-    if not image_path.exists():
+            image_path = (
+                Path(settings.BASE_DIR) / image_path
+            )
+
+    if not image_path.is_file():
 
         raise FileNotFoundError(
             f"SmartMind watermark image not found: {image_path}"
         )
 
-    # Open source PDF.
+    # -------------------------------------------------
+    # OPEN SOURCE PDF
+    # -------------------------------------------------
+
     if isinstance(source, (bytes, bytearray)):
+
         source_stream = io.BytesIO(source)
-        reader = PdfReader(source_stream, strict=False)
+
     else:
-        reader = PdfReader(source, strict=False)
+
+        source_stream = source
+
+    reader = PdfReader(
+        source_stream,
+        strict=False
+    )
+
+    if reader.is_encrypted:
+
+        raise ValueError(
+            "Encrypted PDFs cannot be watermarked."
+        )
 
     writer = PdfWriter()
 
-    # Prepare image only once.
-    logo = _prepare_logo(image_path)
-    logo_reader = ImageReader(logo)
+    # -------------------------------------------------
+    # REUSE CACHED LOGO
+    # -------------------------------------------------
 
-    logo_size = None
+    logo_reader = _get_logo_reader(image_path)
 
     safe_username = (
         _safe_pdf_text(username) or "Champion"
         if username else None
     )
 
-    # Cache one overlay for each unique page dimension.
+    # -------------------------------------------------
+    # CACHE OVERLAYS BY PAGE DIMENSIONS
+    # -------------------------------------------------
+
     overlay_cache = {}
 
     for page in reader.pages:
@@ -309,7 +377,10 @@ def watermark_pdf(source, image_path=None, username=None):
         width = float(page.mediabox.width)
         height = float(page.mediabox.height)
 
-        page_key = (round(width, 2), round(height, 2))
+        page_key = (
+            round(width, 2),
+            round(height, 2)
+        )
 
         if page_key not in overlay_cache:
 
@@ -333,11 +404,25 @@ def watermark_pdf(source, image_path=None, username=None):
 
         writer.add_page(page)
 
-    # Write final PDF.
-    output = io.BytesIO()
+    # -------------------------------------------------
+    # WRITE PDF USING MEMORY-LIMITED TEMPORARY STORAGE
+    # -------------------------------------------------
 
-    writer.write(output)
+    output = tempfile.SpooledTemporaryFile(
+        max_size=PDF_MEMORY_LIMIT,
+        mode="w+b"
+    )
 
-    output.seek(0)
+    try:
 
-    return output
+        writer.write(output)
+
+        output.seek(0)
+
+        return output
+
+    except Exception:
+
+        output.close()
+
+        raise

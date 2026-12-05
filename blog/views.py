@@ -393,8 +393,12 @@ def _finalize_download(response):
     return response
 
 def download_attachment(request, attachment_id):
-    doc = get_object_or_404(PostAttachment.objects.select_related("post").filter(post__status="published"), pk=attachment_id)
+    doc = get_object_or_404(
+        PostAttachment.objects.select_related("post").filter(post__status="published"),
+        pk=attachment_id,
+    )
     post = doc.post
+
     if not post.visible_to_all:
         if not request.user.is_authenticated:
             raise Http404
@@ -404,38 +408,81 @@ def download_attachment(request, attachment_id):
             allowed = is_staff_viewer or post.target_classes.filter(students=request.user).exists()
             if not allowed:
                 raise Http404
+
     guest_token = None
     if not request.user.is_authenticated:
         guest_token = _get_guest_purchase_token(request, post, create=False)
+
     if not user_can_download(request.user, doc, guest_token=guest_token):
         return redirect(reverse("blog:paywall", kwargs={"slug": post.slug}))
+
     ext = (doc.extension or "").lower()
-    safe_original = get_valid_filename(doc.original_name or (f"document.{ext}" if ext else "document")) or "document"
+    safe_original = get_valid_filename(
+        doc.original_name or (f"document.{ext}" if ext else "document")
+    ) or "document"
+
     username = request.user.username if request.user.is_authenticated else "Champion"
     safe_username = (username or "Champion").strip()[:50] or "Champion"
-    try:
-        doc.file.open("rb").close()
-    except (FileNotFoundError, OSError):
-        raise Http404("File not available.")
+
     if ext == "pdf":
-        pdf_bytes = _read_file_bytes(doc.file, extension=ext)
-        marked = watermark_pdf(pdf_bytes, username=safe_username)
+        try:
+            pdf_bytes = _read_file_bytes(doc.file, extension=ext)
+        except (FileNotFoundError, OSError):
+            raise Http404("File not available.")
+
+        try:
+            marked = watermark_pdf(pdf_bytes, username=safe_username)
+        except FileNotFoundError:
+            raise
+        except Exception:
+            logger.exception("Failed to watermark attachment PDF. Attachment ID: %s", doc.pk)
+            raise
+
         if isinstance(marked, (bytes, bytearray)):
             marked = io.BytesIO(marked)
-        response = FileResponse(marked, as_attachment=True, filename=safe_original, content_type="application/pdf")
+
+        response = FileResponse(
+            marked,
+            as_attachment=True,
+            filename=safe_original,
+            content_type="application/pdf",
+        )
         return _finalize_download(response)
+
     if ext == "txt":
-        body_bytes = _read_file_bytes(doc.file, extension=ext)
+        try:
+            body_bytes = _read_file_bytes(doc.file, extension=ext)
+        except (FileNotFoundError, OSError):
+            raise Http404("File not available.")
+
         body = body_bytes.decode("utf-8", errors="replace")
-        header = f"----- SmartMind -----\nDownloaded by: {safe_username}\nSource: {post.title}\n---------------------\n\n"
+        header = (
+            "----- SmartMind -----\n"
+            f"Downloaded by: {safe_username}\n"
+            f"Source: {post.title}\n"
+            "---------------------\n\n"
+        )
         data = (header + body).encode("utf-8")
-        response = FileResponse(io.BytesIO(data), as_attachment=True, filename=safe_original, content_type="text/plain")
+
+        response = FileResponse(
+            io.BytesIO(data),
+            as_attachment=True,
+            filename=safe_original,
+            content_type="text/plain",
+        )
         return _finalize_download(response)
+
     try:
         file_handle = doc.file.open("rb")
     except (FileNotFoundError, OSError):
         raise Http404("File not available.")
-    response = FileResponse(file_handle, as_attachment=True, filename=safe_original, content_type="application/octet-stream")
+
+    response = FileResponse(
+        file_handle,
+        as_attachment=True,
+        filename=safe_original,
+        content_type="application/octet-stream",
+    )
     return _finalize_download(response)
 
 
