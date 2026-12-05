@@ -432,7 +432,7 @@
   align-items: center;
   width: 100%;
   min-height: 58px;
-  background: var(--bg);
+  background: var(--surface);
   border: 2px solid var(--border-solid);
   border-radius: 10px;
   overflow: hidden;
@@ -457,7 +457,9 @@
               border-color .2s var(--ease);
 }
 
-/* Inputs — scoped to beat global input rules from base/Bootstrap */
+/* Inputs — scoped to beat global input rules from base/Bootstrap.
+   color + -webkit-text-fill-color are forced so typed text stays
+   visible in dark mode even if base styles set input colors. */
 .paywall-container .payment-fields input,
 .paywall-container .payment-fields .phone-input-wrapper input {
   display: block;
@@ -466,9 +468,9 @@
   height: 54px;
   padding: 12px;
   box-sizing: border-box;
-  background: var(--bg);
-  color: var(--text);
-  -webkit-text-fill-color: var(--text);
+  background-color: var(--surface);
+  color: var(--text) !important;
+  -webkit-text-fill-color: var(--text) !important;
   font-size: 17px;
   font-weight: 600;
   border: 2px solid var(--border-solid);
@@ -488,9 +490,12 @@
   letter-spacing: 1px;
 }
 
+/* Placeholder — must also be forced, otherwise it can appear
+   "invisible" in dark mode when --soft/--muted resolve to a
+   color close to the field background. */
 .payment-fields input::placeholder {
-  color: var(--soft, var(--muted));
-  -webkit-text-fill-color: var(--soft, var(--muted));
+  color: var(--muted) !important;
+  -webkit-text-fill-color: var(--muted) !important;
   opacity: 1;
   font-weight: 400;
 }
@@ -566,6 +571,20 @@
 
 .paywall-back:hover {
   border-bottom-color: var(--text);
+}
+
+/* Dark-mode safety net: if --text fails to resolve to a light
+   value inside the card for any reason, force readable colors. */
+[data-theme="dark"] .paywall-container .payment-fields input,
+[data-theme="dark"] .paywall-container .phone-input-wrapper input {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #f8fafc !important;
+}
+
+[data-theme="dark"] .paywall-container .payment-fields input::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
 }
 
 @media (max-width: 480px) {

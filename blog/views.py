@@ -392,7 +392,6 @@ def _finalize_download(response):
     response["Vary"] = "Cookie"
     return response
 
-
 def download_attachment(request, attachment_id):
     doc = get_object_or_404(PostAttachment.objects.select_related("post").filter(post__status="published"), pk=attachment_id)
     post = doc.post
@@ -420,8 +419,7 @@ def download_attachment(request, attachment_id):
         raise Http404("File not available.")
     if ext == "pdf":
         pdf_bytes = _read_file_bytes(doc.file, extension=ext)
-        label = f"SmartMind·{safe_username}"
-        marked = watermark_pdf(pdf_bytes, label=label)
+        marked = watermark_pdf(pdf_bytes, username=safe_username)
         if isinstance(marked, (bytes, bytearray)):
             marked = io.BytesIO(marked)
         response = FileResponse(marked, as_attachment=True, filename=safe_original, content_type="application/pdf")
@@ -439,8 +437,6 @@ def download_attachment(request, attachment_id):
         raise Http404("File not available.")
     response = FileResponse(file_handle, as_attachment=True, filename=safe_original, content_type="application/octet-stream")
     return _finalize_download(response)
-
-
 
 
 # ============================================================
